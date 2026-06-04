@@ -1,0 +1,23 @@
+# Sub-projects (managed separately)
+mutual-fund-analyser/
+smart-invoice-processor/
+supplier-prototype/
+capabilities/
+shared/
+
+# Machine-local Claude settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+.venv/
+
+# Node
+node_modules/
+
+# OS
+.DS_Store

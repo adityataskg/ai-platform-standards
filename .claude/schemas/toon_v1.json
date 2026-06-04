@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "toon_v1",
+  "title": "TOON Envelope — v1",
+  "description": "Inter-agent communication schema for the AI Capability Platform. Every agent request and response must conform to this envelope.",
+  "type": "object",
+  "required": ["envelope", "payload", "metadata"],
+  "additionalProperties": false,
+  "properties": {
+    "envelope": {
+      "type": "object",
+      "required": ["version", "message_id", "timestamp", "source", "destination", "message_type"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "type": "string",
+          "const": "toon_v1",
+          "description": "Schema version. Must be 'toon_v1' for this schema."
+        },
+        "message_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Unique ID for this message. Used for tracing and deduplication."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of message creation."
+        },
+        "source": {
+          "type": "string",
+          "description": "Agent or system that produced this message (e.g. 'ImageQualityClassifier', 'human:aditya')."
+        },
+        "destination": {
+          "type": "string",
+          "description": "Agent or system this message is addressed to."
+        },
+        "message_type": {
+          "type": "string",
+          "enum": ["REQUEST", "RESPONSE", "ERROR", "EVENT"],
+          "description": "Type of message."
+        },
+        "correlation_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Optional. Links this message to a prior REQUEST message_id for request/response tracing."
+        },
+        "project_id": {
+          "type": "string",
+          "description": "Identifier for the project invoking this agent (e.g. 'smart-invoice-processor'). Required on REQUEST messages by convention. Stored in agent_interactions.project_id."
+        },
+        "session_id": {
+          "type": "string",
+          "description": "Optional. Caller's session or conversation ID. Links this invocation to project domain records. Stored in agent_interactions.session_id."
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "description": "Capability-specific input or output. Schema is defined per agent. Must not be null.",
+      "minProperties": 1
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["agent_id", "authority", "confidence", "risk_level", "safety_flag", "routing_action"],
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "description": "Unique identifier for the agent that produced this message."
+        },
+        "authority": {
+          "type": "string",
+          "enum": ["READ_ONLY", "RECOMMEND", "DRAFT", "EXECUTE_BOUNDED", "EXECUTE"],
+          "description": "Authority level of the producing agent. See governance.md for full definitions."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Agent's confidence in the payload. 0 = no confidence, 1 = certain."
+        },
+        "risk_level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Assessed risk of acting on this payload. 0 = no risk, 1 = maximum risk."
+        },
+        "routing_action": {
+          "type": "string",
+          "enum": ["AUTO_EXECUTE", "YELLOW", "RED"],
+          "description": "Routing decision per risk × confidence matrix in governance.md. Thresholds are declared per agent in the agent manifest. Platform rule: only LOW risk can map to AUTO_EXECUTE."
+        },
+        "safety_flag": {
+          "type": "boolean",
+          "description": "Set true if the agent detected a safety concern. Must never be suppressed."
+        },
+        "fail_mode": {
+          "type": "string",
+          "description": "Optional. Failure mode code from failure_modes.json if an error occurred. Extensible — add new codes to failure_modes.json rather than forcing an existing category."
+        },
+        "reasoning": {
+          "type": "string",
+          "description": "Optional. Chain of thought, explanation, or rationale the agent used to reach its output. Must be present if the model produced it. Critical for RED route audits — reviewers must not need to query the DB to understand why a decision was made."
+        },
+        "latency_ms": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional. Wall-clock time in milliseconds from agent invocation to response. When this exceeds the agent's latency_budget_ms, latency_breach is set true in agent_interactions."
+        },
+        "trace": {
+          "type": "array",
+          "description": "Optional. Ordered list of agent_ids this message has passed through.",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

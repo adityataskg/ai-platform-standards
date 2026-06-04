@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "failure_modes",
+  "title": "Failure Mode Taxonomy",
+  "description": "Extensible failure mode registry for the AI Capability Platform. Add new codes here rather than forcing a failure into the wrong category.",
+  "type": "object",
+  "additionalProperties": {
+    "type": "object",
+    "required": ["description", "remediation", "severity", "retryable", "requires_human_review"],
+    "additionalProperties": false,
+    "properties": {
+      "description":            { "type": "string" },
+      "remediation":            { "type": "string" },
+      "severity":               { "type": "string", "enum": ["WARNING", "ERROR", "CRITICAL"] },
+      "retryable":              { "type": "boolean" },
+      "requires_human_review":  { "type": "boolean" }
+    }
+  },
+  "properties": {
+    "LLM_ERROR": {
+      "description": "Model output is incoherent, malformed, or invalid — a generation problem, not a content problem.",
+      "remediation": "Retry with reduced temperature. If persistent, escalate to human review and flag model version.",
+      "severity": "ERROR",
+      "retryable": true,
+      "requires_human_review": false
+    },
+    "SCHEMA_ERROR": {
+      "description": "Output does not conform to the TOON envelope schema (toon_v1.json).",
+      "remediation": "Log raw output. Do not forward. Return ERROR message_type to caller. Fix agent output logic.",
+      "severity": "ERROR",
+      "retryable": false,
+      "requires_human_review": false
+    },
+    "HALLUCINATION": {
+      "description": "Model asserted a fact that cannot be derived from or verified against the input.",
+      "remediation": "Never proceed. Always escalate to human review. Log the assertion and input for eval.",
+      "severity": "CRITICAL",
+      "retryable": false,
+      "requires_human_review": true
+    },
+    "CONTEXT_LOSS": {
+      "description": "Agent lost track of session state or prior context required to complete the task.",
+      "remediation": "Re-inject context from trace or session store. If unavailable, return RED routing_action.",
+      "severity": "ERROR",
+      "retryable": true,
+      "requires_human_review": false
+    },
+    "INTEGRATION_ERROR": {
+      "description": "An external service call (API, tool, or upstream agent) failed or returned an unexpected response.",
+      "remediation": "Retry with exponential backoff up to the agent's declared retry_max. If retries exhausted, return ERROR envelope with details.",
+      "severity": "ERROR",
+      "retryable": true,
+      "requires_human_review": false
+    },
+    "DATA_QUALITY_ERROR": {
+      "description": "Input data is malformed, incomplete, or does not meet the agent's input schema requirements.",
+      "remediation": "Reject input with a descriptive ERROR envelope. Do not attempt inference on bad data.",
+      "severity": "WARNING",
+      "retryable": false,
+      "requires_human_review": false
+    },
+    "MODEL_ERROR": {
+      "description": "Model returned an unexpected format, refused the request, or produced a non-actionable response.",
+      "remediation": "Log refusal or unexpected output. Escalate to human review. Do not retry blindly.",
+      "severity": "CRITICAL",
+      "retryable": false,
+      "requires_human_review": true
+    }
+  }
+}
